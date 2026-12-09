@@ -148,7 +148,7 @@ function pageCompare(a, b) {
     <h1>Comparar jogadores</h1>
     <div class="toolbar">${select("cmp-a", a)} <strong>vs</strong> ${select("cmp-b", b)}
       <span class="muted" style="font-size:13px">Partidas salvas${S.type !== "all" ? " · " + TYPE_LABEL[S.type] : ""}</span></div>
-    <div class="grid wide">
+    <div class="compare-grid">
       <div class="card"><h3>Perfil (0–100)</h3><div class="chart-box" style="height:340px"><canvas id="ch-radar"></canvas></div>
         <p class="muted" style="font-size:12px;margin:8px 0 0">Gols, criação, drible e defesa são relativos ao melhor do elenco (100 = o melhor). Nota: 5→0, 10→100. Passe e posicionamento em %.</p></div>
       <div class="table-wrap"><table>

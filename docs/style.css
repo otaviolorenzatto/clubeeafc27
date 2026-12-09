@@ -151,3 +151,6 @@ td.better { font-weight: 800; color: #fff; background: rgba(255,255,255,.08); }
 #status-banner[hidden] { display: none; }
 #status-banner code { color: #fff; }
 @media (max-width: 700px) { #status-banner { margin: 14px 14px 0; } }
+.compare-grid { display: grid; gap: 14px; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.5fr); align-items: start; }
+.compare-grid td, .compare-grid th { padding: 10px 16px; }
+@media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
