@@ -88,10 +88,19 @@ function pageOverview() {
   const list = matches();
   const r = record(list);
   const ov = c.overall, season = c.leaderboardSeason, all = c.leaderboardAllTime;
-  const totals = playerTotals(list);
-  const top = (key, min = 1) => totals.filter((t) => t.games >= min).sort((a, b) => b[key] - a[key])[0];
-  const best = top("rating", Math.min(3, Math.max(1, Math.floor(list.length / 3))));
+  // Números oficiais da EA (incluem jogos de antes do coletor) quando não há filtro de tipo.
+  const members = S.club?.members?.members ?? [];
+  const official = S.type === "all" && (season || all) && members.length;
+  const eaRows = members.map((m) => ({ name: m.name, games: +m.gamesPlayed || 0, rating: +m.ratingAve || 0,
+    goals: +m.goals || 0, assists: +m.assists || 0, mom: +m.manOfTheMatch || 0 }));
+  const totals = official ? eaRows : playerTotals(list);
+  const maxGames = Math.max(0, ...totals.map((t) => t.games));
+  const top = (key, min = 1) => totals.filter((t) => t.games >= min && t[key] > 0).sort((a, b) => b[key] - a[key] || b.games - a.games)[0];
+  const best = top("rating", Math.max(1, Math.ceil(maxGames / 3)));
   const scorer = top("goals"), assist = top("assists"), mvp = top("mom");
+  const camp = official ? (season ?? all) : null;
+  const cr = camp ? { V: +camp.wins || 0, E: +camp.ties || 0, D: +camp.losses || 0, gf: +camp.goals || 0, ga: +camp.goalsAgainst || 0 } : r;
+  cr.n = cr.V + cr.E + cr.D;
   const kit = (colors) => colors?.length ? `<span class="kit">${colors.map((h) => `<span style="background:${h}"></span>`).join("")}</span>` : "";
   const last = list[0];
 
@@ -109,18 +118,19 @@ function pageOverview() {
     </section>
 
     <div class="grid">
-      ${stat("Jogos salvos", r.n, `${r.V}V · ${r.E}E · ${r.D}D`)}
-      ${stat("Aproveitamento", r.n ? Math.round(((r.V * 3 + r.E) / (r.n * 3)) * 100) + "%" : "–", "dos pontos possíveis")}
-      ${stat("Gols", `${r.gf} : ${r.ga}`, `saldo ${r.gf - r.ga >= 0 ? "+" : ""}${r.gf - r.ga}`)}
-      ${season ? stat("Temporada (EA)", `${season.points ?? "–"} pts`, `${season.wins ?? "–"}V · ${season.ties ?? "–"}E · ${season.losses ?? "–"}D · Div. ${season.currentDivision ?? "–"}`) : ""}
+      ${stat(official ? "Campanha (EA)" : "Jogos salvos", cr.n, `${cr.V}V · ${cr.E}E · ${cr.D}D`)}
+      ${stat("Aproveitamento", cr.n ? Math.round(((cr.V * 3 + cr.E) / (cr.n * 3)) * 100) + "%" : "–", "dos pontos possíveis")}
+      ${stat("Gols", `${cr.gf} : ${cr.ga}`, `saldo ${cr.gf - cr.ga >= 0 ? "+" : ""}${cr.gf - cr.ga}`)}
+      ${season ? stat("Temporada (EA)", `${season.points ?? "–"} pts`, `Divisão ${season.currentDivision ?? c.division ?? "–"} · ${season.cleanSheets ?? 0} jogos sem sofrer gol`) : ""}
       ${ov ? stat("Skill rating", ov.skillRating ?? "–", `invicto há ${ov.unbeatenstreak ?? 0} · ${ov.wstreak ?? 0} vitórias seguidas`) : ""}
       ${all ? stat("Histórico (EA)", `${all.gamesPlayed ?? "–"} jogos`, `${all.promotions ?? 0} acessos · ${all.relegations ?? 0} rebaix. · melhor div. ${all.bestDivision ?? "–"}`) : ""}
+      ${official ? stat("Salvas no site", r.n, `${r.V}V · ${r.E}E · ${r.D}D · com detalhes`) : ""}
     </div>
 
     <h2>Forma recente</h2>
     <div class="card"><div class="form">${list.slice(0, 15).map((m) => `<a href="#/partida/${m.id}">${pill(m.result)}</a>`).join("") || '<span class="muted">Sem partidas ainda.</span>'}</div></div>
 
-    <h2>Destaques</h2>
+    <h2>Destaques <span class="muted" style="font-size:14px;font-family:system-ui">${official ? "(números oficiais da EA)" : "(partidas salvas)"}</span></h2>
     <div class="grid">
       ${best ? stat("Melhor nota média", fmt(best.rating, 2), playerLink(best.name)) : ""}
       ${scorer ? stat("Artilheiro", scorer.goals, playerLink(scorer.name)) : ""}
@@ -217,7 +227,7 @@ const SQUAD_COLS = {
 };
 
 function pageSquad() {
-  const source = S.squadSource ?? "hist";
+  const source = S.squadSource ?? (S.club?.members?.members?.length ? "season" : "hist");
   const sortKey = S.squadSort ?? "rating";
   const rows = squadRows(source).sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
   const cols = SQUAD_COLS[source];
