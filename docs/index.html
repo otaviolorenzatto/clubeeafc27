@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI CREDO · Pro Clubs</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@5/index.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" defer></script>
+  <script src="eventos.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="bg" aria-hidden="true"></div>
+  <header class="topbar">
+    <a href="#/" class="brand">
+      <img id="brand-crest" alt="" onerror="this.style.visibility='hidden'">
+      <span id="brand-name">AI CREDO</span>
+    </a>
+    <nav>
+      <a href="#/">Visão geral</a>
+      <a href="#/elenco">Elenco</a>
+      <a href="#/partidas">Partidas</a>
+      <a href="#/confrontos">Confrontos</a>
+    </nav>
+    <label class="type-filter">
+      <select id="type-filter" aria-label="Tipo de partida">
+        <option value="all">Todas</option>
+        <option value="leagueMatch">Liga</option>
+        <option value="playoffMatch">Playoff</option>
+        <option value="friendlyMatch">Amistoso</option>
+      </select>
+    </label>
+  </header>
+  <main id="app"><p class="muted">Carregando…</p></main>
+  <footer class="muted" id="footer"></footer>
+</body>
+</html>

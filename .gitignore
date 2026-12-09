@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+coletor/coletor.log
+docs/data/*.tmp
+docs/data/partidas/*.tmp

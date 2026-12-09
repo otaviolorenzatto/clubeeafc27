@@ -1,0 +1,1 @@
+fc-clubs-api>=0.3.1
