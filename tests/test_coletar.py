@@ -26,7 +26,9 @@ class FakeAPI:
             info = REAL["leagueMatch"][0]["clubs"][str(CID)]["details"]
             return {str(CID): info}
         if endpoint == "clubs/overallStats":
-            return [{"clubId": str(CID), "skillRating": "1234", "wins": "4", "reputationtier": "1"}]
+            cid = str(params["clubIds"])
+            sr = "1234" if cid == str(CID) else str(1000 + int(cid) % 500)
+            return [{"clubId": cid, "skillRating": sr, "wins": "4", "reputationtier": "1"}]
         if endpoint.endswith("Leaderboard/search"):
             return [{"clubId": str(CID), "points": "15", "currentDivision": "6", "reputationtier": "1"},
                     {"clubId": "999", "points": "99"}]
@@ -80,3 +82,17 @@ def test_no_rewrite_when_nothing_changed(tmp_path):
     import time; time.sleep(1.1)
     coletar.collect(FakeAPI(), tmp_path, pause=0)
     assert mtimes == {f.name: f.stat().st_mtime_ns for f in tmp_path.glob("*.json")}
+
+
+def test_opponents_and_status(tmp_path):
+    coletar.collect(FakeAPI(), tmp_path, pause=0)
+    opps = json.loads((tmp_path / "adversarios.json").read_text(encoding="utf-8"))
+    assert len(opps) == 10 and opps["232056"]["skillRating"] == 1000 + 232056 % 500
+    st = json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))
+    assert st["lastSuccess"] and st["errors"] == []
+    # sem mudança e dentro de 6h: não regrava
+    assert coletar.write_status(tmp_path, 0, []) is False
+    # erro nas partidas: regrava, mantém lastSuccess antigo
+    assert coletar.write_status(tmp_path, 0, ["clubs/matches: 403"]) is True
+    st2 = json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))
+    assert st2["lastSuccess"] == st["lastSuccess"] and st2["errors"] == ["clubs/matches: 403"]

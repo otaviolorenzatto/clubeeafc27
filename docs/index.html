@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" defer></script>
   <script src="eventos.js" defer></script>
+  <script src="extras.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -23,6 +24,9 @@
       <a href="#/elenco">Elenco</a>
       <a href="#/partidas">Partidas</a>
       <a href="#/confrontos">Confrontos</a>
+      <a href="#/recordes">Recordes</a>
+      <a href="#/comparar">Comparar</a>
+      <a href="#/analise">Análise</a>
     </nav>
     <label class="type-filter">
       <select id="type-filter" aria-label="Tipo de partida">
@@ -33,6 +37,7 @@
       </select>
     </label>
   </header>
+  <div id="status-banner" hidden></div>
   <main id="app"><p class="muted">Carregando…</p></main>
   <footer class="muted" id="footer"></footer>
 </body>

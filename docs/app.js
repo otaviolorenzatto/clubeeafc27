@@ -419,7 +419,7 @@ function pageRivals(oppId) {
 
 function route() {
   S.charts.forEach((c) => c.destroy()); S.charts = [];
-  const [, page = "", arg] = location.hash.split("/");
+  const [, page = "", arg, arg2] = location.hash.split("/");
   document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active",
     a.getAttribute("href") === `#/${page === "jogador" ? "elenco" : page === "partida" ? "partidas" : page}`));
   const name = arg ? decodeURIComponent(arg) : undefined;
@@ -428,6 +428,9 @@ function route() {
   else if (page === "partidas") pageMatches();
   else if (page === "partida") pageMatch(name);
   else if (page === "confrontos") pageRivals(name);
+  else if (page === "recordes") pageRecords();
+  else if (page === "comparar") pageCompare(name, arg2 ? decodeURIComponent(arg2) : undefined);
+  else if (page === "analise") pageAnalysis();
   else pageOverview();
   window.scrollTo(0, 0);
 }
@@ -479,12 +482,14 @@ async function initBackground() {
 async function init() {
   initBackground();
   try {
-    const [club, index, evo] = await Promise.all([
+    const [club, index, evo, opponents, status] = await Promise.all([
       getJSON("data/clube.json").catch(() => null),
       getJSON("data/indice.json"),
       getJSON("data/evolucao.json").catch(() => []),
+      getJSON("data/adversarios.json").catch(() => ({})),
+      getJSON("data/status.json").catch(() => null),
     ]);
-    Object.assign(S, { club, index, evo });
+    Object.assign(S, { club, index, evo, opponents, status });
   } catch (e) {
     app.innerHTML = `<p class="empty">Não consegui carregar os dados (${esc(e.message)}).<br>Se abriu o arquivo direto do disco, rode <code>python -m http.server</code> na pasta docs.</p>`;
     return;
@@ -495,6 +500,7 @@ async function init() {
   const sel = document.getElementById("type-filter");
   sel.onchange = () => { S.type = sel.value; route(); };
   window.addEventListener("hashchange", route);
+  renderStatus();
   route();
 }
 

@@ -320,12 +320,76 @@ def fetch_all(api: Any, club_id: int = CLUB_ID, pause: float = 1.0) -> Dict[str,
     return out
 
 
+def update_opponents(api: Any, data_dir: Path = DATA_DIR, limit: int = 10, pause: float = 1.0) -> int:
+    """Guarda o skill rating de cada adversário (medido na primeira coleta após o jogo).
+
+    Uma chamada por adversário novo, no máximo `limit` por execução.
+    """
+    path = data_dir / "adversarios.json"
+    known: Dict[str, Any] = read_json(path, {})
+    index = read_json(data_dir / "indice.json", {"matches": []})
+    pending: List[str] = []
+    for m in index["matches"]:  # mais recentes primeiro
+        opp = m.get("opponent") or {}
+        oid = str(opp.get("id") or "")
+        if oid and oid not in known and oid not in pending:
+            pending.append(oid)
+    added = 0
+    for oid in pending[:limit]:
+        try:
+            rows = api.get_json("clubs/overallStats", {"clubIds": oid}) or []
+        except FC27APIError as e:
+            print(f"  ! adversário {oid}: {e}")
+            continue
+        row = next((r for r in rows if str(r.get("clubId")) == oid), rows[0] if rows else {})
+        known[oid] = {
+            "skillRating": num(row.get("skillRating")) if row.get("skillRating") else None,
+            "reputationTier": num(row.get("reputationtier")) if row.get("reputationtier") is not None else None,
+            "gamesPlayed": num(row.get("gamesPlayed")) if row.get("gamesPlayed") else None,
+            "fetchedAt": now_iso(),
+        }
+        added += 1
+        time.sleep(pause)
+    if added:
+        write_json(path, known)
+    return added
+
+
+def write_status(data_dir: Path, new: int, errors: List[str], fatal: Optional[str] = None,
+                 heartbeat_hours: float = 6) -> bool:
+    """Registra quando o coletor rodou, para o site avisar se ele parar.
+
+    Só regrava quando algo muda ou a cada `heartbeat_hours`, para não gerar commits à toa.
+    """
+    path = data_dir / "status.json"
+    old = read_json(path, {})
+    now = dt.datetime.now(TZ)
+    all_errors = ([fatal] if fatal else []) + list(errors)
+    matches_ok = not fatal and not any(e.startswith("clubs/matches") for e in errors)
+    status = {
+        "lastRun": now.isoformat(timespec="seconds"),
+        "lastSuccess": now.isoformat(timespec="seconds") if matches_ok else old.get("lastSuccess"),
+        "lastNewMatch": now.isoformat(timespec="seconds") if new else old.get("lastNewMatch"),
+        "errors": all_errors,
+    }
+    try:
+        age_h = (now - dt.datetime.fromisoformat(old["lastRun"])).total_seconds() / 3600
+    except (KeyError, ValueError, TypeError):
+        age_h = float("inf")
+    if new or all_errors != old.get("errors") or age_h >= heartbeat_hours:
+        write_json(path, status)
+        return True
+    return False
+
+
 def collect(api: Any, data_dir: Path = DATA_DIR, club_id: int = CLUB_ID, pause: float = 1.0) -> Dict[str, Any]:
     raw = fetch_all(api, club_id, pause)
     matches = {t: raw.get(f"matches:{t}") or [] for t in MATCH_TYPES}
     new = merge_matches(matches, data_dir, club_id)
     club = merge_club(build_club(raw, club_id), data_dir)
     update_evolution(club, data_dir)
+    update_opponents(api, data_dir, pause=pause)
+    write_status(data_dir, new, raw["errors"])
     return {"new": new, "errors": raw["errors"]}
 
 
@@ -387,6 +451,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             result = collect(FC27API(timeout=20))
         except Exception as e:  # noqa: BLE001 - registra no log e tenta de novo na próxima hora
             print(f"  ERRO: {e!r}")
+            if write_status(DATA_DIR, 0, [], fatal=repr(e)) and not args.sem_push:
+                git_publish(ROOT, f"status: erro no coletor {dt.datetime.now(TZ):%d/%m %H:%M}")
             return 1
         new, errors = result["new"], result["errors"]
     print(f"  partidas novas: {new}" + (f" | endpoints com erro: {len(errors)}" if errors else ""))

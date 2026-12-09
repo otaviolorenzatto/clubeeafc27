@@ -138,3 +138,16 @@ footer { position: relative; }
 h2 { font-family: "Bebas Neue", Impact, sans-serif; font-size: 26px; letter-spacing: .05em; font-weight: 400; }
 .stat .value { font-family: "Bebas Neue", Impact, sans-serif; font-size: 38px; font-weight: 400; letter-spacing: .03em; line-height: 1.1; }
 .scoreboard .big { font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 72px; }
+
+/* ---------- recordes / comparar / análise / status ---------- */
+.record .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.record .value { font-family: "Bebas Neue", Impact, sans-serif; font-size: 44px; line-height: 1.05; }
+.record .sub { font-size: 13px; }
+.runners { margin: 10px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+.runners strong { color: var(--text); }
+td.better { font-weight: 800; color: #fff; background: rgba(255,255,255,.08); }
+#status-banner { position: relative; max-width: 1132px; margin: 22px auto 0; padding: 12px 16px; border-radius: var(--radius);
+  background: rgba(229,185,74,.15); border: 1px solid rgba(229,185,74,.6); color: #f3dc9b; font-size: 14px; }
+#status-banner[hidden] { display: none; }
+#status-banner code { color: #fff; }
+@media (max-width: 700px) { #status-banner { margin: 14px 14px 0; } }
